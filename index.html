@@ -762,6 +762,11 @@ async function pushChanges(){
   const cur={};db.transactions.forEach(t=>cur[t.id]=JSON.stringify(txToRow(t)));
   const ups=[];for(const id in cur)if(cur[id]!==snap.tx[id])ups.push(JSON.parse(cur[id]));
   const dels=Object.keys(snap.tx).filter(id=>!(id in cur));
+  // 2027-01-01 保險：舊裝置帶著很久以前的資料打開，會一次改／刪很多筆 → 先問
+  if(dels.length>10||ups.length>30){
+    const ok=confirm(`這台裝置跟雲端差很多（要改 ${ups.length} 筆、刪 ${dels.length} 筆），可能是這台存的是舊資料。\n\n按「確定」＝把這台的資料傳上去（會蓋掉雲端）\n按「取消」＝不要傳，改用雲端最新的資料（建議）`);
+    if(!ok){localStorage.removeItem('ab_snap');return;}
+  }
   for(let i=0;i<ups.length;i+=200){
     const{error}=await sb.from('ab_transactions').upsert(ups.slice(i,i+200));if(error)throw error;
   }
